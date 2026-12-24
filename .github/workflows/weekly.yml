@@ -20,9 +20,9 @@ jobs:
           git -C "$RUNNER_TEMP/thornode" sparse-checkout set docs
           git clone --depth 1 https://github.com/thorchain/docs.git "$RUNNER_TEMP/userdocs"
       - name: Developer docs
-        run: python -m thor_docs_check "$RUNNER_TEMP/thornode/docs" | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+        run: python -m thor_docs_check "$RUNNER_TEMP/thornode/docs" --baseline baselines/devdocs.json | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
         shell: bash
       - name: User docs
         if: always()
-        run: python -m thor_docs_check "$RUNNER_TEMP/userdocs" | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+        run: python -m thor_docs_check "$RUNNER_TEMP/userdocs" --baseline baselines/userdocs.json | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
         shell: bash

@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -113,6 +115,15 @@ class Cli(unittest.TestCase):
         for reply in ((200, {"Status": 0, "Answer": [1]}), (0, "")):
             self.assertEqual(cli.run(root, Client(replies={self.DNS: reply}))[1][0]["kind"], "unreachable")
 
+    def test_a_trading_halt_is_not_a_docs_problem(self):
+        halted = {"code": 3, "message": "failed to simulate swap: trading is halted, can't process swap: invalid request"}
+        for shown in ('{"memo": "="}', '{"code": 3, "message": "amount less than min swap amount"}'):
+            found = cli.run(docs(f"{API}/q\n```json\n{shown}\n```"), Client(replies={f"{API}/q": (400, halted)}))[1]
+            self.assertEqual([f["kind"] for f in found], ["trading-halted"])
+        self.assertIn("trading-halted", cli.INFO)
+        same = docs(f"{API}/q\n```json\n{json.dumps(halted)}\n```")
+        self.assertEqual(cli.run(same, Client(replies={f"{API}/q": (400, halted)}))[1], [])
+
     def test_http_error_and_report_position(self):
         found = cli.run(docs(f"\n\n{API}/a"), Client(replies={f"{API}/a": (404, "Not Found")}))[1]
         self.assertEqual((found[0]["line"], found[0]["kind"]), (3, "http-error"))
@@ -122,10 +133,37 @@ class Cli(unittest.TestCase):
         recording = root / "r.json"
         for body, code in (('{"x": 2}', 0), ('{"y": 2}', 1), ('{"x": 1, "y": 2}', 0)):
             recording.write_text(json.dumps({f"{API}/a": {"status": 200, "body": body}}))
-            with open("/dev/null", "w") as sink:
-                import contextlib
-                with contextlib.redirect_stdout(sink):
-                    self.assertEqual(cli.main([str(root), "--replay", str(recording)]), code)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cli.main([str(root), "--replay", str(recording)]), code)
+
+    def test_baseline_hides_known_problems_only(self):
+        root = docs(f"{API}/a\n\n{API}/b")
+        recording, base = root / "r.json", root / "base.json"
+
+        def call(a, b, *flags):
+            recording.write_text(json.dumps({f"{API}/a": {"status": a, "body": f"height {a}"},
+                                             f"{API}/b": {"status": b, "body": "x"}}))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                return cli.main([str(root), "--replay", str(recording), *flags]), out.getvalue()
+
+        self.assertEqual(call(500, 200, "--write-baseline", str(base))[0], 0)
+        self.assertEqual(len(json.loads(base.read_text())), 1)
+        self.assertEqual(call(500, 200)[0], 1)
+        self.assertEqual(call(501, 200, "--baseline", str(base))[0], 0)  # same problem, other reply text
+        code, out = call(500, 404, "--baseline", str(base))
+        self.assertEqual((code, "| page.md:3 |" in out, "| page.md:1 |" in out), (1, True, False))
+        self.assertIn("1 baseline entries no longer occur", call(200, 200, "--baseline", str(base))[1])
+
+    def test_baseline_keeps_chains_apart(self):
+        rows = [{"file": "p", "line": 1, "kind": "dust-threshold-differs", "detail": f"{c}: docs", "url": "u"}
+                for c in ("ETH", "BSC")]
+        fresh, known, gone = cli.split_known(rows, [list(cli.key(rows[0]))])
+        self.assertEqual((fresh, known, gone), ([rows[1]], 1, 0))
+
+    def test_an_unchecked_link_does_not_make_its_baseline_entry_obsolete(self):
+        note = {"file": "p", "line": 1, "kind": "trading-halted", "detail": "", "url": "u"}
+        self.assertEqual(cli.split_known([note], [["p", "fields-not-returned", "u", ""]]), ([note], 0, 0))
 
     def test_replay_never_uses_the_network(self):
         path = docs("") / "r.json"

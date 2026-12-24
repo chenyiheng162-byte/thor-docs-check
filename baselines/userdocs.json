@@ -1,0 +1,32 @@
+[
+ [
+  "technical-deep-dive/thorchain-name-service.md",
+  "http-error",
+  "https://gateway.liquify.com/chain/thorchain_midgard/v2/thorname/lookup/orion",
+  ""
+ ],
+ [
+  "technical-deep-dive/thorchain-name-service.md",
+  "http-error",
+  "https://gateway.liquify.com/chain/thorchain_midgard/v2/thorname/lookup/td",
+  ""
+ ],
+ [
+  "technical-deep-dive/thorchain-name-service.md",
+  "http-error",
+  "https://gateway.liquify.com/chain/thorchain_midgard/v2/thorname/rlookup/thor15r77zzt7n6kyydw7ajkefdrrv6n0dpplvm83pd",
+  ""
+ ],
+ [
+  "thornodes/leaving.md",
+  "host-has-no-address",
+  "https://thornode.ninerealms.com/thorchain/mimir",
+  ""
+ ],
+ [
+  "thornodes/overview/thornode-stack.md",
+  "http-error",
+  "https://gateway.liquify.com/chain/thorchain_api/",
+  ""
+ ]
+]

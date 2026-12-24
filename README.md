@@ -22,11 +22,23 @@ python -m thor_docs_check docs
 | The dust threshold table matches `/thorchain/inbound_addresses` | `dust-threshold-differs`, `dust-threshold-missing` |
 | The API returns top-level fields the example lacks | `fields-not-documented` (note) |
 | The request failed but the host exists, so it may be your network | `unreachable` (note) |
+| Quotes are refused because trading is halted, so the example was not checked | `trading-halted` (note) |
 
 The exit code is 1 if there is a problem, 0 if there are only notes. `--json` gives machine-readable output.
 
 It sends about one request every 1.1 seconds, asks for each URL once, and only makes GET requests.
 `--record FILE` saves the replies and `--replay FILE` runs without a network.
+
+To run it on a schedule without failing on problems you already know about:
+
+```bash
+python -m thor_docs_check docs --write-baseline known.json   # once
+python -m thor_docs_check docs --baseline known.json         # fails only on something new
+```
+
+The baseline ignores line numbers, block heights and reply text, and the report says how many entries can be removed.
+`baselines/` holds the lists for both THORChain doc sites. The weekly workflow uses them.
+
 Pages under `archived`, `architecture` and `superpowers` are skipped.
 
 ## First run, 24 December 2026 (UTC)
@@ -40,7 +52,7 @@ What integrators would notice first:
 
 - **Dust thresholds.** The table says 1 gwei for ETH, BASE, AVAX and BSC, 1 uatom for GAIA and 10,000 sats for LTC.
   The API and `common/chain.go` say 10,000 gwei (ETH, BASE), 1,000,000 gwei (AVAX), 100,000 gwei (BSC), 10,000 uatom
-  and 100,000 sats. The same page says that smaller transfers are silently ignored.
+  and 100,000 sats. The same page says that smaller transfers are silently ignored. The amounts are small, well under a dollar.
 - **Endpoints.** `thornode`, `midgard` and `rpc` under `thorchain.network` have no DNS record.
   `grpc.thorchain.network` has none either (checked by hand, the tool does not read bare host names).
 - **Quote response.** The quickstart shows `slippage_bps`, `streaming_slippage_bps` and `expected_amount_out_streaming`
@@ -52,6 +64,8 @@ one pool was removed with BNB Beacon Chain, one THORName example has expired, an
 
 ## Limits
 
+- Values and prose are not compared. The wrong thresholds in the text of `sending-transactions.md` and the dead
+  `thorchain.network` dashboard links were found by reading, not by this tool.
 - Comparison is by field name and error wording. A wrong explanation around a correct example is not found.
 - Requests split over several lines, and URLs with placeholders, are skipped.
 - The dust check expects the current table header.
@@ -63,6 +77,6 @@ one pool was removed with BNB Beacon Chain, one THORName example has expired, an
 python -m unittest tests.test_check
 ```
 
-18 offline tests. CI runs them on every push. A weekly job runs the live check and puts the table in the job summary.
+22 offline tests. CI runs them on every push. A weekly job runs the live check against the baselines and puts the table in the job summary.
 
 Written with AI assistance (Claude). Not affiliated with THORChain. MIT license.
