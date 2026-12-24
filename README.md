@@ -1,6 +1,6 @@
 # thor-docs-check
 
-Reads the THORChain documentation, runs every THORNode and Midgard example in it against the live API,
+Reads the THORChain documentation, runs its THORNode and Midgard example links against the live API,
 and reports where the two no longer agree.
 
 It needs Python 3.9 or later and nothing else.
