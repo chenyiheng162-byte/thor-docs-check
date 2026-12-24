@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thor-docs-check"
+version = "0.1.0"
+description = "Compare the examples in the THORChain docs with the live API"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.scripts]
+thor-docs-check = "thor_docs_check.cli:main"
+
+[tool.setuptools]
+packages = ["thor_docs_check"]
